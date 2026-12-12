@@ -1,1 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', Roboto, sans-serif; }
+  body { background: #050a14; color: #fff; height: 100vh; overflow: hidden; }
 
+  .intro-layer { position: fixed; inset: 0; background: #000; z-index: 90; transition: opacity 400ms ease; }
+  .intro-layer.hide { opacity: 0; pointer-events: none; }
+  .intro-layer video { width: 100%; height: 100%; object-fit: cover; }
+  .skip-btn { position: absolute; right: 24px; bottom: 20px; background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 6px 14px; font-size: 11px; }
+
+  .bg-layer { position: fixed; inset: 0; background: radial-gradient(circle at 70% 25%, #162b4d 0%, #050a14 75%); background-size: cover; background-position: center; transition: background-image 300ms ease; z-index: 1; }
+  .bg-layer::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(4,9,18,0.88) 0%, rgba(4,9,18,0.35) 55%, rgba(4,9,18,0.65) 100%), linear-gradient(180deg, rgba(4,9,18,0.5) 0%, rgba(4,9,18,0.15) 45%, rgba(4,9,18,0.92) 100%); }
+
+  .topbar { position: fixed; top: 0; left: 0; right: 0; height: 54px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; z-index: 20; }
+  .top-tabs { display: flex; gap: 24px; align-items: center; }
+  .t-tab { font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.62); }
+  .t-tab.active { color: #fff; font-weight: 700; }
+  .top-right { display: flex; align-items: center; gap: 16px; font-size: 13px; color: #e2e8f0; }
+  .icon-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .icon-btn:active { background: rgba(255,255,255,0.28); }
+  .ps-avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #0070d1, #00c6ff); border: 1.5px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+
+  .home { position: fixed; inset: 0; z-index: 10; padding: 66px 0 26px; display: flex; flex-direction: column; justify-content: space-between; }
+  .tile-row { display: flex; align-items: center; gap: 14px; padding: 8px 28px; overflow-x: auto; scrollbar-width: none; }
+  .tile-row::-webkit-scrollbar { display: none; }
+  .tile { width: 74px; height: 74px; border-radius: 16px; background: rgba(255,255,255,0.1); overflow: hidden; flex-shrink: 0; border: 2px solid transparent; transition: all 180ms ease; display: flex; align-items: center; justify-content: center; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; }
+  .tile.active { width: 102px; height: 102px; border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 12px 26px rgba(0,0,0,0.65); }
+  .lib-tile { flex-direction: column; gap: 4px; background: rgba(255,255,255,0.12); color: #fff; font-size: 10px; font-weight: 700; text-align: center; padding: 6px; }
+
+  .hero-info { padding: 0 34px; display: flex; flex-direction: column; gap: 12px; max-width: 480px; }
+  .badge-ps5 { display: inline-block; width: fit-content; background: #fff; color: #000; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 3px; letter-spacing: 0.6px; }
+  .game-title { font-size: 28px; font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,0.75); }
+  .game-sub { font-size: 12px; color: #cbd5e1; margin-top: -6px; }
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+  .btn-play { background: rgba(255,255,255,0.94); color: #000; border: none; border-radius: 999px; padding: 11px 38px; font-size: 14px; font-weight: 700; }
+  .btn-play:active { transform: scale(0.96); }
+  .btn-more { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.16); color: #fff; border: none; font-size: 16px; font-weight: 800; }
+
+  .overlay-page { position: fixed; inset: 0; background: rgba(6,12,24,0.96); z-index: 40; display: none; flex-direction: column; padding: 22px 32px; }
+  .overlay-page.open { display: flex; }
+  .page-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.14); margin-bottom: 16px; }
+  .page-head h2 { font-size: 20px; font-weight: 600; }
+  .btn-back { background: rgba(255,255,255,0.14); color: #fff; border: none; border-radius: 999px; padding: 7px 18px; font-size: 12px; font-weight: 600; }
+
+  .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; overflow-y: auto; }
+  .cat-card { background: rgba(255,255,255,0.07); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .cat-card img { width: 100%; aspect-ratio: 1; border-radius: 10px; object-fit: cover; }
+  .cat-card b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-add { background: #0070d1; color: #fff; border: none; border-radius: 999px; padding: 7px 0; font-size: 11px; font-weight: 700; }
+  .btn-add.installed { background: rgba(255,255,255,0.16); color: #cbd5e1; }
+
+  .set-list { display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
+  .set-item { display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.07); padding: 13px 18px; border-radius: 12px; font-size: 13px; }
+  .set-item input { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px; width: 160px; user-select: text; }
+
+  .game-splash { position: fixed; inset: 0; background: #000; z-index: 70; display: none; align-items: center; justify-content: center; }
+  .game-splash.open { display: flex; }
+  .game-splash img { width: 100%; height: 100%; object-fit: cover; }
+  .spinner { position: absolute; right: 28px; bottom: 24px; width: 28px; height: 28px; border: 3px solid rgba(255,255,255,0.25); border-top-color: #fff; border-radius: 50%; animation: spin 750ms linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .err-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 80; display: none; align-items: center; justify-content: center; padding: 24px; }
+  .err-modal.open { display: flex; }
+  .err-box { width: 100%; max-width: 460px; background: #161d2b; border: 1px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 22px 26px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
+  .err-code { font-size: 12px; color: #94a3b8; font-weight: 700; letter-spacing: 0.5px; }
+  .err-title { font-size: 17px; font-weight: 600; }
+  .err-desc { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+  .err-ok { align-self: flex-end; background: #fff; color: #000; border: none; border-radius: 999px; padding: 9px 30px; font-size: 13px; font-weight: 700; margin-top: 6px; }
+</style>
+</head>
+  <body>
+<style>
+  .pad-layer { position: fixed; inset: 0; pointer-events: none; z-index: 95; transition: opacity 200ms ease; }
+  .pad-layer.hidden { opacity: 0; visibility: hidden; }
+  .gp-btn {
+    pointer-events: auto; position: absolute;
+    background: rgba(20, 28, 42, 0.48); border: 1.5px solid rgba(255, 255, 255, 0.32);
+    color: rgba(255, 255, 255, 0.9); font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .gp-btn:active { background: rgba(255, 255, 255, 0.35); transform: scale(0.93); }
+  .gp-sh { top: 14px; width: 64px; height: 28px; border-radius: 8px; font-size: 11px; }
+  .gp-l1 { left: 22px; }
+  .gp-r1 { right: 22px; }
+  .gp-ps { bottom: 18px; left: 50%; transform: translateX(-50%); width: 38px; height: 38px; border-radius: 50%; font-size: 10px; }
+  .gp-ps:active { transform: translateX(-50%) scale(0.93); }
+
+  .dpad-box { position: absolute; left: 26px; bottom: 20px; width: 114px; height: 114px; pointer-events: none; }
+  .gp-d { width: 36px; height: 36px; border-radius: 9px; font-size: 12px; }
+  .d-up { top: 0; left: 39px; }
+  .d-down { bottom: 0; left: 39px; }
+  .d-left { top: 39px; left: 0; }
+  .d-right { top: 39px; right: 0; }
+
+  .face-box { position: absolute; right: 26px; bottom: 20px; width: 120px; height: 120px; pointer-events: none; }
+  .gp-f { width: 38px; height: 38px; border-radius: 50%; font-size: 14px; }
+  .f-tri { top: 0; left: 41px; color: #5eead4; }
+  .f-cro { bottom: 0; left: 41px; color: #93c5fd; }
+  .f-squ { top: 41px; left: 0; color: #f9a8d4; }
+  .f-cir { top: 41px; right: 0; color: #fca5a5; }
+</style>
+
+  <div class="intro-layer" id="introLayer">
+    <video id="introVid" src="intro.mp4" autoplay muted playsinline></video>
+    <button class="skip-btn" onclick="endIntro()">Пропустить (×)</button>
+  </div>
+
+  <div class="bg-layer" id="bgLayer"></div>
+
+  <div class="topbar">
+    <div class="top-tabs">
+      <div class="t-tab active" id="tabGames" onclick="switchTop('games')">Игры</div>
+      <div class="t-tab" id="tabMedia" onclick="switchTop('media')">Мультимедиа</div>
+    </div>
+    <div class="top-right">
+      <button class="icon-btn" onclick="openPage('libPage')">🔍</button>
+      <button class="icon-btn" onclick="openPage('setPage')">⚙️</button>
+      <div class="ps-avatar" id="avatarBadge" onclick="openPage('setPage')">P</div>
+      <span id="clockText">12:00</span>
+    </div>
+  </div>
+
+  <div class="home">
+    <div class="tile-row" id="tileRow"></div>
+    <div class="hero-info">
+      <span class="badge-ps5" id="heroBadge">PS5</span>
+      <div class="game-title" id="heroTitle">ASTRO's PLAYROOM</div>
+      <div class="game-sub" id="heroSub">Установлено • Готово к запуску</div>
+      <div class="actions">
+        <button class="btn-play" id="playBtn" onclick="startSelectedGame()">Играть</button>
+        <button class="btn-more" onclick="removeCurrentGame()">•••</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-page" id="libPage">
+    <div class="page-head">
+      <h2>Библиотека игр</h2>
+      <button class="btn-back" onclick="closePages()">Назад (○)</button>
+    </div>
+    <div class="cat-grid" id="catGrid"></div>
+  </div>
+
+  <div class="overlay-page" id="setPage">
+    <div class="page-head">
+      <h2>Настройки PS5</h2>
+      <button class="btn-back" onclick="closePages()">Назад (○)</button>
+    </div>
+    <div class="set-list">
+      <div class="set-item">
+        <span>Имя профиля</span>
+        <input id="nickInput" maxlength="16" placeholder="Player" onchange="saveNick()">
+      </div>
+      <div class="set-item">
+        <span>Экранный геймпад</span>
+        <button class="btn-back" id="padToggleBtn" onclick="togglePad()">Вкл</button>
+      </div>
+      <div class="set-item">
+        <span>Звуки интерфейса</span>
+        <button class="btn-back" id="sndToggleBtn" onclick="toggleSound()">Вкл</button>
+      </div>
+      <div class="set-item">
+        <span>Повторить заставку включения PS5</span>
+        <button class="btn-back" onclick="replayIntro()">Запуск</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="game-splash" id="gameSplash">
+    <img id="splashImg" src="" alt="">
+    <div class="spinner"></div>
+  </div>
+
+  <div class="err-modal" id="errModal">
+    <div class="err-box">
+      <div class="err-code">CE-108255-1</div>
+      <div class="err-title">В следующем приложении произошла ошибка.</div>
+      <div class="err-desc" id="errGameName">ASTRO's PLAYROOM</div>
+      <button class="err-ok" onclick="closeError()">ОК (×)</button>
+    </div>
+  </div>
+
+  <div class="pad-layer" id="padLayer">
+    <button class="gp-btn gp-sh gp-l1" onclick="padPress('L1')">L1</button>
+    <button class="gp-btn gp-sh gp-r1" onclick="padPress('R1')">R1</button>
+    <div class="dpad-box">
+      <button class="gp-btn gp-d d-up" onclick="padPress('UP')">▲</button>
+      <button class="gp-btn gp-d d-down" onclick="padPress('DOWN')">▼</button>
+      <button class="gp-btn gp-d d-left" onclick="padPress('LEFT')">◀</button>
+      <button class="gp-btn gp-d d-right" onclick="padPress('RIGHT')">▶</button>
+    </div>
+    <button class="gp-btn gp-ps" onclick="padPress('PS')">PS</button>
+    <div class="face-box">
+      <button class="gp-btn gp-f f-tri" onclick="padPress('TRI')">△</button>
+      <button class="gp-btn gp-f f-squ" onclick="padPress('SQU')">□</button>
+      <button class="gp-btn gp-f f-cir" onclick="padPress('CIR')">○</button>
+      <button class="gp-btn gp-f f-cro" onclick="padPress('CRO')">×</button>
+    </div>
+  </div>
+  <script>
+  const CATALOG = [
+    { id: 'astro', title: "ASTRO's PLAYROOM", sub: 'Установлено • Готово к запуску', cover: 'astro_cover.png', bg: 'astro_bg.png' },
+    { id: 'gtav', title: 'Grand Theft Auto V', sub: 'Версия для PS5 • Установлено', cover: 'gtav_cover.png', bg: 'gtav_bg.png' },
+    { id: 'rdr2', title: 'Red Dead Redemption 2', sub: 'Версия для PS4 • Установлено', cover: 'rdr2_cover.png', bg: 'rdr2_bg.png' },
+    { id: 'cuphead', title: 'Cuphead', sub: 'Установлено • Готово к запуску', cover: 'cuphead_cover.png', bg: 'cuphead_bg.png' }
+  ];
+
+  const MEDIA = [
+    { id: 'yt', title: 'YouTube', sub: 'Мультимедиа • Приложение готово', cover: 'astro_cover.png', bg: 'astro_bg.png' },
+    { id: 'psplus', title: 'PlayStation Plus', sub: 'Каталог игр и классики', cover: 'gtav_cover.png', bg: 'gtav_bg.png' }
+  ];
+
+  let installed = JSON.parse(localStorage.getItem('ps5_installed') || '["astro"]');
+  let topMode = 'games';
+  let selIdx = 0;
+  let soundOn = localStorage.getItem('ps5_snd') !== '0';
+  let padOn = localStorage.getItem('ps5_pad') !== '0';
+  let splashTimer = null;
+
+  const introVid = document.getElementById('introVid');
+  const introLayer = document.getElementById('introLayer');
+
+  introVid.addEventListener('ended', endIntro);
+  introVid.addEventListener('error', endIntro);
+  setTimeout(() => { if (!introLayer.classList.contains('hide')) endIntro(); }, 14000);
+
+  function endIntro() {
+    introLayer.classList.add('hide');
+    try { introVid.pause(); } catch (e) {}
+  }
+
+  function replayIntro() {
+    closePages();
+    introLayer.classList.remove('hide');
+    introVid.currentTime = 0;
+    introVid.play().catch(() => {});
+  }
+
+  function beep(freq, dur) {
+    if (!soundOn) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function currentList() {
+    if (topMode === 'media') return MEDIA;
+    const items = installed.map(id => CATALOG.find(g => g.id === id)).filter(Boolean);
+    items.push({ id: '__lib__', title: 'Библиотека игр', sub: 'Добавить или удалить игры на главном экране', isLib: true });
+    return items;
+  }
+
+  function renderHome() {
+    const row = document.getElementById('tileRow');
+    const list = currentList();
+    if (selIdx >= list.length) selIdx = Math.max(0, list.length - 1);
+    row.innerHTML = '';
+
+    list.forEach((item, idx) => {
+      const el = document.createElement('div');
+      el.className = 'tile' + (idx === selIdx ? ' active' : '') + (item.isLib ? ' lib-tile' : '');
+      if (item.isLib) {
+        el.innerHTML = '<div style="font-size:20px;">⊞</div><div>Библиотека</div>';
+      } else {
+        el.innerHTML = `<img src="${item.cover}" alt="">`;
+      }
+      el.onclick = () => {
+        if (selIdx === idx) {
+          startSelectedGame();
+        } else {
+          selIdx = idx;
+          beep(520, 0.06);
+          renderHome();
+        }
+      };
+      row.appendChild(el);
+    });
+
+    const cur = list[selIdx];
+    const bg = document.getElementById('bgLayer');
+    document.getElementById('heroTitle').textContent = cur.title;
+    document.getElementById('heroSub').textContent = cur.sub;
+    document.getElementById('heroBadge').textContent = cur.isLib ? 'LIBRARY' : (topMode === 'media' ? 'APP' : 'PS5');
+    document.getElementById('playBtn').textContent = cur.isLib ? 'Открыть' : 'Играть';
+
+    if (cur.bg) {
+      bg.style.backgroundImage = `url('${cur.bg}')`;
+    } else {
+      bg.style.backgroundImage = 'radial-gradient(circle at 70% 25%, #162b4d 0%, #050a14 75%)';
+    }
+
+    const activeEl = row.children[selIdx];
+    if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+
+  function renderCatalog() {
+    const grid = document.getElementById('catGrid');
+    grid.innerHTML = '';
+    CATALOG.forEach(g => {
+      const added = installed.includes(g.id);
+      const card = document.createElement('div');
+      card.className = 'cat-card';
+      card.innerHTML = `
+        <img src="${g.cover}" alt="">
+        <b>${g.title}</b>
+        <button class="btn-add ${added ? 'installed' : ''}">${added ? 'На главном экране' : 'Добавить'}</button>
+      `;
+      card.querySelector('button').onclick = () => {
+        if (added) {
+          if (installed.length > 1) installed = installed.filter(x => x !== g.id);
+        } else {
+          installed.push(g.id);
+        }
+        localStorage.setItem('ps5_installed', JSON.stringify(installed));
+        beep(640, 0.07);
+        renderCatalog();
+        renderHome();
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  function switchTop(mode) {
+    topMode = mode;
+    selIdx = 0;
+    document.getElementById('tabGames').classList.toggle('active', mode === 'games');
+    document.getElementById('tabMedia').classList.toggle('active', mode === 'media');
+    beep(480, 0.06);
+    renderHome();
+  }
+
+  function openPage(id) {
+    closePages();
+    if (id === 'libPage') renderCatalog();
+    document.getElementById(id).classList.add('open');
+    beep(600, 0.07);
+  }
+
+  function closePages() {
+    document.querySelectorAll('.overlay-page').forEach(p => p.classList.remove('open'));
+  }
+
+  function startSelectedGame() {
+    const cur = currentList()[selIdx];
+    if (!cur) return;
+    if (cur.isLib) {
+      openPage('libPage');
+      return;
+    }
+    beep(740, 0.09);
+    const splash = document.getElementById('gameSplash');
+    document.getElementById('splashImg').src = cur.bg || cur.cover;
+    splash.classList.add('open');
+
+    clearTimeout(splashTimer);
+    splashTimer = setTimeout(() => {
+      splash.classList.remove('open');
+      document.getElementById('errGameName').textContent = cur.title;
+      document.getElementById('errModal').classList.add('open');
+      beep(240, 0.18);
+    }, 2400);
+  }
+
+  function closeError() {
+    document.getElementById('errModal').classList.remove('open');
+    beep(420, 0.06);
+  }
+
+  function removeCurrentGame() {
+    const cur = currentList()[selIdx];
+    if (!cur || cur.isLib || topMode !== 'games' || installed.length <= 1) return;
+    installed = installed.filter(x => x !== cur.id);
+    localStorage.setItem('ps5_installed', JSON.stringify(installed));
+    beep(360, 0.07);
+    renderHome();
+  }
+
+  function saveNick() {
+    const v = document.getElementById('nickInput').value.trim() || 'Player';
+    localStorage.setItem('ps5_nick', v);
+    document.getElementById('avatarBadge').textContent = v[0].toUpperCase();
+  }
+
+  function togglePad() {
+    padOn = !padOn;
+    localStorage.setItem('ps5_pad', padOn ? '1' : '0');
+    applyToggles();
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    localStorage.setItem('ps5_snd', soundOn ? '1' : '0');
+    applyToggles();
+  }
+
+  function applyToggles() {
+    document.getElementById('padLayer').classList.toggle('hidden', !padOn);
+    document.getElementById('padToggleBtn').textContent = padOn ? 'Вкл' : 'Выкл';
+    document.getElementById('sndToggleBtn').textContent = soundOn ? 'Вкл' : 'Выкл';
+    const nick = localStorage.getItem('ps5_nick') || 'Player';
+    document.getElementById('nickInput').value = nick;
+    document.getElementById('avatarBadge').textContent = nick[0].toUpperCase();
+  }
+
+  function padPress(key) {
+    if (!introLayer.classList.contains('hide')) {
+      if (key === 'CRO' || key === 'PS') endIntro();
+      return;
+    }
+    if (document.getElementById('errModal').classList.contains('open')) {
+      if (key === 'CRO' || key === 'CIR') closeError();
+      return;
+    }
+    if (document.getElementById('gameSplash').classList.contains('open')) return;
+
+    const libOpen = document.getElementById('libPage').classList.contains('open');
+    const setOpen = document.getElementById('setPage').classList.contains('open');
+
+    if (key === 'PS') { closePages(); beep(500, 0.06); return; }
+    if (key === 'CIR' && (libOpen || setOpen)) { closePages(); beep(420, 0.06); return; }
+    if (key === 'TRI') { openPage('setPage'); return; }
+    if (key === 'SQU') { openPage('libPage'); return; }
+    if (key === 'L1') { closePages(); switchTop('games'); return; }
+    if (key === 'R1') { closePages(); switchTop('media'); return; }
+
+    if (!libOpen && !setOpen) {
+      const len = currentList().length;
+      if (key === 'RIGHT') { selIdx = (selIdx + 1) % len; beep(520, 0.05); renderHome(); }
+      if (key === 'LEFT') { selIdx = (selIdx - 1 + len) % len; beep(520, 0.05); renderHome(); }
+      if (key === 'CRO') startSelectedGame();
+    }
+  }
+
+  function updateClock() {
+    const d = new Date();
+    document.getElementById('clockText').textContent = d.toTimeString().slice(0, 5);
+  }
+
+  updateClock();
+  setInterval(updateClock, 15000);
+  applyToggles();
+  renderHome();
+</script>
+</body>
+</html>
