@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "RGLLauncher"
+rootProject.name = "PS5Simulator"
 include(":app")
